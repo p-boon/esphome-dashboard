@@ -1,0 +1,251 @@
+logger:
+  level: DEBUG
+  baud_rate: 0
+  logs:
+    api.service: WARN
+    wifi: WARN
+    esp-idf: NONE
+    light: WARN
+debug:
+  update_interval: 10s
+  
+sensor:
+  - platform: homeassistant
+    id: ha_livingroom_temp
+    entity_id: sensor.radiator_thermostat_air_temperature_3
+    internal: true
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: label_livingroom_temp
+            text:
+              format: "%.1f°C"
+              args: [ 'x' ]
+        - if:
+            condition:
+              lambda: 'return id(system_initialized) == true;'
+            then:
+              - component.update: ed047tc1_display
+  - platform: homeassistant
+    id: ha_livingroom_target_temp
+    entity_id: climate.radiator_thermostat_3
+    attribute: temperature
+    internal: true
+    on_value:
+      then:
+        - lvgl.style.update:
+            id: header_footer
+            text_font: montserrat_12
+        - lvgl.label.update:
+            id: label_livingroom_target_temp
+            text:
+              format: "%.1f°C"
+              args: [ 'x' ]
+        - if:
+            condition:
+              lambda: 'return id(system_initialized) == true;'
+            then:
+              - delay: 0.1s
+              - component.update: ed047tc1_display
+
+substitutions:
+  font_size_xs: 24
+  font_size_sm: 36
+  font_size_md: 48
+  font_size_lg: 72
+  font_size_xl: 96
+  font_size_xxl: 128
+
+font:
+  - file:
+      type: gfonts
+      family: Roboto
+    id: font_xs
+    size: ${font_size_xs}
+    glyphsets:
+      - GF_Latin_Core
+  - file:
+      type: gfonts
+      family: Roboto
+    id: font_sm
+    size: ${font_size_sm}
+    glyphsets:
+      - GF_Latin_Core
+  - file:
+      type: gfonts
+      family: Roboto
+    id: font_md
+    size: ${font_size_md}
+    glyphsets:
+      - GF_Latin_Core
+  - file:
+      type: gfonts
+      family: Roboto
+    id: font_xxl
+    size: ${font_size_xxl}
+    glyphsets:
+      - GF_Latin_Core
+
+lvgl:
+  style_definitions:
+    - id: header_footer
+      bg_color: ${color_4}
+      bg_opa: COVER
+      border_opa: TRANSP
+      radius: 0
+      pad_all: 0
+      pad_row: 0
+      pad_column: 0
+      border_color: 0x0077b3
+      text_color: ${color_f}
+      text_font: montserrat_24
+      width: 100%
+      height: 60
+  top_layer:
+    widgets:
+      - buttonmatrix:
+          align: bottom_mid
+          styles: header_footer
+          pad_all: 0
+          outline_width: 0
+          id: top_layer
+          items:
+            styles: header_footer
+          rows:
+            - buttons:
+              - id: page_prev
+                text: "\uF053"
+                on_press:
+                  then:
+                    lvgl.page.previous:
+              - id: page_home
+                text: "\uF015"
+                on_press:
+                  then:
+                    lvgl.page.show: main_page
+              - id: page_next
+                text: "\uF054"
+                on_press:
+                  then:
+                    lvgl.page.next:
+  pages:
+    - id: main_page
+      bg_color: ${color_f}
+      width: 100%
+      height: 100%
+      border_width: 1
+      border_color: 0xFFFF00
+      layout:
+        type: flex
+        flex_flow: COLUMN
+        flex_align_main: START
+        flex_align_cross: CENTER
+        flex_align_track: END
+        pad_row: 0
+      widgets:
+        - obj:
+            id: header
+            styles: header_footer
+            border_opa: COVER
+            border_width: 1
+            border_color: 0xFF0000
+            widgets:
+              - label:
+                  text: "Living Room"
+                  align: CENTER
+                  text_align: CENTER
+                  text_color: ${color_f}
+                  border_opa: COVER
+                  border_width: 1
+                  border_color: 0xFF0000
+        - obj:
+            id: main_content
+            bg_color: ${color_f}
+            text_color: ${color_0}
+            border_width: 1
+            border_color: 0xFF00FF
+            width: 100%
+            height: SIZE_CONTENT
+            pad_all: 0
+            layout:
+              type: flex
+              flex_flow: COLUMN
+              flex_align_main: START
+              flex_align_cross: CENTER
+              flex_align_track: CENTER
+            widgets:
+              - obj:
+                  bg_color: ${color_f}
+                  text_color: ${color_0}
+                  border_width: 1
+                  align: CENTER
+                  width: SIZE_CONTENT
+                  height: SIZE_CONTENT
+                  pad_all: 0
+                  pad_top: ${font_size_sm}
+                  layout:
+                    type: flex
+                    flex_flow: COLUMN
+                    flex_align_main: START
+                    flex_align_cross: END
+                    flex_align_track: END
+                    pad_row: 0
+                    pad_column: 0
+                  widgets:
+                    - label:
+                        id: label_livingroom_target_temp
+                        text_color: ${color_3}
+                        align: TOP_RIGHT
+                        pad_all: 0
+                        border_opa: COVER
+                        border_width: 1
+                        border_color: 0xFF0000
+                        text: "--.-°C"
+                        text_font: font_sm
+                    - label:
+                        id: label_livingroom_temp
+                        text_color: ${color_0}
+                        pad_all: 0
+                        pad_top: ${ (-0.2 * font_size_xxl) | round | int }
+                        pad_bottom: ${ (-0.2 * font_size_xxl) | round | int }
+                        text_line_space: 0
+                        text_font: font_xxl
+                        border_opa: COVER
+                        border_width: 1
+                        border_color: 0xFF0000
+                        text: "--.-°C"
+              - slider:
+                  width: 80%
+                  height: 20
+                  id: slider_id
+                  border_width: 1
+                  border_color: 0xFF0000
+                  pad_bottom: 10
+                  value: 18
+                  min_value: 18
+                  max_value: 24
+                  on_value:
+                  - logger.log:
+                      format: "Slider value is: %.0f"
+                      args: [ 'x' ]
+                  - if:
+                      condition:
+                        lambda: 'return id(system_initialized) == true;'
+                      then:
+                        - delay: 0.1s
+                        - component.update: ed047tc1_display
+                  on_release:
+                  - logger.log:
+                      format: "Slider released at: %.0f"
+                      args: [ 'x' ]
+    - id: second_page
+      widgets:
+        - obj:
+            align: TOP_MID
+            styles: header_footer
+            widgets:
+              - label:
+                  text: "Bedroom"
+                  align: CENTER
+                  text_align: CENTER
+                  text_color: ${color_f}

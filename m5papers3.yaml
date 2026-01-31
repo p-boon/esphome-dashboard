@@ -1,0 +1,225 @@
+esphome:
+  name: m5papers3
+  friendly_name: m5papers3
+  build_path: build
+  platformio_options:
+    build_flags: "-DBOARD_HAS_PSRAM"
+  libraries:
+    - epidy=https://github.com/Frogy76/epdiy
+  on_boot:
+    then:
+      - delay: 5s
+      - component.update: ed047tc1_display
+      - lambda: |-
+          id(system_initialized) = true;
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    version: latest
+    # sdkconfig_options:
+    #   CONFIG_EPD_OUTPUT_LUT_ASSEMBLY: "y"
+    #   CONFIG_ESP32S3_INSTRUCTION_SET_AI_DSP: "y"
+    #   CONFIG_ESP32S3_VECTOR_INSTRUCTIONS_SUPPORT: "y"
+
+globals:
+  - id: system_initialized
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+interval:
+  - interval: 8s
+    then:
+      - light.turn_on: statled
+      - delay: 1s
+      - light.turn_off: statled
+
+api:
+  # encryption:
+  #   key: !secret api_key
+  reboot_timeout: 6h
+
+ota:
+  - platform: esphome
+    #password: !secret ota_password
+
+external_components:
+  # - source: github://n-serrette/esphome_sd_card   #If need SD Card Support
+  - source:
+      type: git
+      url: https://github.com/Frogy76/esphome_components
+      ref: main
+    refresh: 0s
+i2c:
+  sda: GPIO41
+  scl: GPIO42
+  scan: true
+  id: bus_internal
+  frequency: 200kHz
+
+# sd_mmc_card:  #If need SD Card Support
+#   id: micro_sd
+#   mode_1bit: true
+#   clk_pin: GPIO7
+#   cmd_pin: GPIO8
+#   data0_pin: GPIO9
+#   data3_pin: GPIO10
+
+# sd_file_server:  #If need SD Card Support
+#   id: file_server
+#   url_prefix: file
+#   root_path: "/"
+#   enable_deletion: true
+#   enable_download: true
+#   enable_upload: true
+
+touchscreen:
+  platform: gt911
+  id: my_touchscreen
+  interrupt_pin: GPIO48
+  transform:
+    mirror_x: true
+    mirror_y: true
+    swap_xy: false
+  on_touch:
+    - lambda: |-
+          ESP_LOGI("cal", "x=%d, y=%d, x_raw=%d, y_raw=%0d",
+              touch.x,
+              touch.y,
+              touch.x_raw,
+              touch.y_raw
+              );
+
+light:
+  - platform: monochromatic
+    id: statled
+    name: "Status LED"
+    output: gpio_0
+    restore_mode: ALWAYS_OFF
+    internal: True
+    disabled_by_default: True
+
+output:
+  - platform: ledc
+    id: rtttl_pin
+    pin: 21
+  - platform: ledc
+    id: gpio_0
+    pin: 0
+    inverted: True
+rtttl:
+  output: rtttl_pin
+  id: rtttl_buzz
+  gain: 60%
+
+text_sensor:
+  - platform: debug
+    device:
+      name: "Device Info"
+    reset_reason:
+      name: "Reset Reason"
+
+sensor:
+  - platform: debug
+    free:
+      name: "Heap Free"
+    block:
+      name: "Heap Max Block"
+    loop_time:
+      name: "Loop Time"
+    psram:
+      name: "Free PSRAM"
+  - platform: internal_temperature
+    name: "Chip Temp"
+  - platform: adc
+    pin: GPIO3
+    name: "Battery Voltage"
+    update_interval: 30s
+    attenuation: 12db
+    filters:
+      - multiply: 2.0
+  - platform: adc
+    pin: GPIO5
+    name: "USB DET"
+    update_interval: 30s
+    attenuation: 12db
+    filters:
+      - multiply: 2.0
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: 4
+      inverted: True
+    name: "Charge Status"
+    device_class: battery_charging
+
+time:
+  - platform: pcf8563  #BM8563
+    id: pcf8563_time
+    address: 0x51
+    timezone: Asia/Taipei
+    update_interval: never
+
+  - platform: homeassistant
+    id: homeassistant_time
+    timezone: Asia/Taipei
+    update_interval: 1h
+    on_time_sync:
+      then:
+        pcf8563.write_time:
+          id: pcf8563_time
+
+  - platform: homeassistant
+    id: esptime
+
+display:
+  - platform: ed047tc1
+    id: ed047tc1_display
+    pwr_pin: GPIO45
+    bst_en_pin: GPIO46
+    xstl_pin: GPIO13
+    xle_pin: GPIO15
+    spv_pin: GPIO17
+    ckv_pin: GPIO18
+    pclk_pin: GPIO16
+    d0_pin: GPIO6
+    d1_pin: GPIO14
+    d2_pin: GPIO7
+    d3_pin: GPIO12
+    d4_pin: GPIO9
+    d5_pin: GPIO11
+    d6_pin: GPIO8
+    d7_pin: GPIO10
+    #auto_clear_enabled: false
+    update_interval: never
+    rotation: 90
+
+substitutions:
+  color_f: 0x000000
+  color_e: 0x111111
+  color_d: 0x222222
+  color_c: 0x333333
+  color_b: 0x444444
+  color_a: 0x555555
+  color_9: 0x666666
+  color_8: 0x777777
+  color_7: 0x888888
+  color_6: 0x999999
+  color_5: 0xAAAAAA
+  color_4: 0xBBBBBB
+  color_3: 0xCCCCCC
+  color_2: 0xDDDDDD
+  color_1: 0xEEEEEE
+  color_0: 0xFFFFFF
+
+packages:   # as a list
+  - !include wifi.yaml
+  - !include common.yaml

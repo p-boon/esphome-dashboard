@@ -1,0 +1,44 @@
+# Example configuration entry
+esphome:
+  name: sdl
+
+globals:
+  - id: system_initialized
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+
+host:
+
+display:
+  - platform: sdl
+    id: ed047tc1_display
+    dimensions:
+      width: 450
+      height: 960
+
+touchscreen:
+  platform: sdl
+
+api:
+
+substitutions:
+  color_f: 0xAAAAFF
+  color_e: 0xEEEEEE
+  color_d: 0xDDDDDD
+  color_c: 0xCCCCCC
+  color_b: 0xBBBBBB
+  color_a: 0xAAAAAA
+  color_9: 0x999999
+  color_8: 0x888888
+  color_7: 0x777777
+  color_6: 0x666666
+  color_5: 0x555555
+  color_4: 0x444444
+  color_3: 0x333333
+  color_2: 0x222222
+  color_1: 0x111111
+  color_0: 0x000033
+
+packages:   # as a list
+  - !include common.yaml
